@@ -4,6 +4,7 @@ install-ghc: true
 nix:
   enable: true
   path:
-    - nixpkgs=https://channels.nixos.org/nixos-25.05/nixexprs.tar.xz
+    - nixpkgs=https://channels.nixos.org/nixos-24.11/nixexprs.tar.xz
   packages:
     - zlib
+    - haskell.packages.ghc928.haskell-language-server
