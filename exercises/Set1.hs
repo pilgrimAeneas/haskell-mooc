@@ -87,11 +87,10 @@ checkPassword password = if password == "swordfish" || password == "mellon"
 -- in grams, and returns the cost in credits.
 
 postagePrice :: Int -> Int
-postagePrice weight = if weight > 5000
-                        then 6000
-                        else if weight > 500
-                          then 300 + weight
-                          else 250
+postagePrice weight
+  | weight > 5000 = 6000
+  | weight > 500 = 300 + weight
+  | otherwise = 250
 
 ------------------------------------------------------------------------------
 -- Ex 8: define a function isZero that returns True if it is given an
