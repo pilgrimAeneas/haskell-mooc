@@ -73,9 +73,9 @@ eeny x = if even x then "eeny" else "meeny"
 -- "mellon".
 
 checkPassword :: String -> String
-checkPassword password = if password == "swordfish" || password == "mellon"
-                         then "You're in."
-                         else "ACCESS DENIED!"
+checkPassword password
+  | password == "swordfish" || password == "mellon" = "You're in."
+checkPassword _ = "ACCESS DENIED!"
 
 ------------------------------------------------------------------------------
 -- Ex 7: A postal service prices packages the following way.
