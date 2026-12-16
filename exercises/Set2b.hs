@@ -67,8 +67,11 @@ myGcd :: Integer -> Integer -> Integer
 myGcd 0 b = b
 myGcd a 0 = a
 myGcd a b
-  | a >= b = myGcd (a - b) b
-  | otherwise = myGcd a (b - a)
+  | aAbs >= bAbs = myGcd (aAbs  - bAbs) bAbs
+  | otherwise = myGcd aAbs (bAbs - aAbs)
+  where
+    aAbs = abs a
+    bAbs = abs b
 
 ------------------------------------------------------------------------------
 -- Ex 4: Implement the function leftpad which adds space characters
@@ -123,12 +126,12 @@ countdown upper = "Ready! " ++ countdown' upper
 -- Hint: remember the mod function!
 
 smallestDivisor :: Integer -> Integer
-smallestDivisor n = smallestDivisor' n 2
+smallestDivisor n = smallestDivisor' 2
     where
-      smallestDivisor' n k
+      smallestDivisor' k
         | k > div n 2 = n
         | mod n k == 0 = k
-        | otherwise = smallestDivisor' n (k + 1)
+        | otherwise = smallestDivisor' (k + 1)
 
 ------------------------------------------------------------------------------
 -- Ex 7: implement a function isPrime that checks if the given number
