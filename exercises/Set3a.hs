@@ -30,7 +30,7 @@ import Data.List
 maxBy :: (a -> Int) -> a -> a -> a
 maxBy measure a b
   | measure a > measure b = a
-  | otherwise = b
+  | otherwise             = b
 
 ------------------------------------------------------------------------------
 -- Ex 2: implement the function mapMaybe that takes a function and a
@@ -42,7 +42,7 @@ maxBy measure a b
 --    ==> Just 3
 
 mapMaybe :: (a -> b) -> Maybe a -> Maybe b
-mapMaybe f Nothing = Nothing
+mapMaybe f Nothing  = Nothing
 mapMaybe f (Just x) = Just (f x)
 
 ------------------------------------------------------------------------------
@@ -58,7 +58,7 @@ mapMaybe f (Just x) = Just (f x)
 
 mapMaybe2 :: (a -> b -> c) -> Maybe a -> Maybe b -> Maybe c
 mapMaybe2 f (Just x) (Just y) = Just (f x y)
-mapMaybe2 f _ _ = Nothing
+mapMaybe2 f _ _               = Nothing
 
 ------------------------------------------------------------------------------
 -- Ex 4: define the functions firstHalf and palindrome so that
@@ -78,13 +78,12 @@ mapMaybe2 f _ _ = Nothing
 -- Note! Do not change the definition of palindromeHalfs
 
 palindromeHalfs :: [String] -> [String]
-palindromeHalfs xs = map firstHalf (filter palindrome xs)
+palindromeHalfs xs = [firstHalf p | p <- xs, palindrome p]
 
 firstHalf :: String -> String
 firstHalf str = take half str
-  where
-    len = length str
-    half = div len 2 + mod len 2
+  where len  = length str
+        half = div len 2 + mod len 2
 
 palindrome :: String -> Bool
 palindrome str = str == reverse str
@@ -126,6 +125,10 @@ capitalize = unwords . map capitalizeFirst . words
 powers :: Int -> Int -> [Int]
 powers k max = takeWhile (<= max) [k ^ i | i <- [0..]]
 -- Infinite List with Laziness then takeWhile!
+--   takeWhile as opposed to filtering in comprehension,
+--   because the moment it evaluates a false, it stops and returns.
+--   Filtering on the other hand keeps going until list is exhausted.
+--     powers k max = [k ^ i | i <- [0..], (<= max) (k ^ i)]
 -- Can also use map with (k^) as the function to [0..]
 
 ------------------------------------------------------------------------------
@@ -151,7 +154,7 @@ powers k max = takeWhile (<= max) [k ^ i | i <- [0..]]
 while :: (a->Bool) -> (a->a) -> a -> a
 while check update value
   | not . check $ value = value
-  | otherwise = while check update (update value)
+  | otherwise           = while check update (update value)
 
 ------------------------------------------------------------------------------
 -- Ex 8: another version of a while loop. This time, the check
