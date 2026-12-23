@@ -69,9 +69,8 @@ sums i = sums' i 1
 --   mylast 0 [1,2,3] ==> 3
 
 mylast :: a -> [a] -> a
-mylast def [] = def
-mylast def (x:[]) = x
-mylast def (x:xs') = mylast def xs'
+mylast def      [] = def
+mylast _   (x:xs') = mylast x xs'
 
 ------------------------------------------------------------------------------
 -- Ex 4: safe list indexing. Define a function indexDefault so that
@@ -88,14 +87,19 @@ mylast def (x:xs') = mylast def xs'
 --   indexDefault [10,20,30] 3 7         ==>  7
 --   indexDefault ["a","b","c"] (-1) "d" ==> "d"
 
+-- indexDefault :: [a] -> Int -> a -> a
+-- indexDefault xs i def
+--   | i < 0 = def
+--   | otherwise = indexDefault' xs i def 0
+--   where indexDefault' [] _ _ _ = def
+--         indexDefault' (x:xs') i def n
+--           | n == i = x
+--           | otherwise = indexDefault' xs' i def (n+1)
+
 indexDefault :: [a] -> Int -> a -> a
-indexDefault xs i def
-  | i < 0 = def
-  | otherwise = indexDefault' xs i def 0
-  where indexDefault' [] _ _ _ = def
-        indexDefault' (x:xs') i def n
-          | n == i = x
-          | otherwise = indexDefault' xs' i def (n+1)
+indexDefault []      _ def = def
+indexDefault (x:xs') 0 def = x
+indexDefault (x:xs') i def = indexDefault xs' (i-1) def
 
 ------------------------------------------------------------------------------
 -- Ex 5: define a function that checks if the given list is in
@@ -111,8 +115,9 @@ indexDefault xs i def
 --   sorted [7,2,7] ==> False
 
 sorted :: [Int] -> Bool
-sorted (x:y:[])  = x <= y
-sorted (x:y:xs') = x <= y && sorted (y:xs')
+sorted (x:y:xs')
+  | x <= y = sorted (y:xs')
+  | otherwise = False
 sorted _         = True
 
 ------------------------------------------------------------------------------
@@ -142,9 +147,8 @@ sumsOf xs = sumsOf' xs 0
 --   merge [1] [2,3,4,5,6] ==> [1,2,3,4,5,6]
 
 merge :: [Int] -> [Int] -> [Int]
-merge []      []      = []
-merge []      (y:ys') = (y:ys')
-merge (x:xs') []      = (x:xs')
+merge []      ys      = ys
+merge xs      []      = xs
 merge (x:xs') (y:ys')
   | x <= y    = x : merge xs'     (y:ys')
   | otherwise = y : merge (x:xs') ys'
@@ -189,7 +193,7 @@ mymaximum bigger initial (x:xs')
 
 -- Just zipWith??
 map2 :: (a -> b -> c) -> [a] -> [b] -> [c]
-map2 f (a:as') (b:bs') = (f a b) : map2 f as' bs'
+map2 f (a:as') (b:bs') = f a b : map2 f as' bs'
 map2 f       _       _ = []
 
 ------------------------------------------------------------------------------

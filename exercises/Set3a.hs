@@ -81,9 +81,7 @@ palindromeHalfs :: [String] -> [String]
 palindromeHalfs xs = [firstHalf p | p <- xs, palindrome p]
 
 firstHalf :: String -> String
-firstHalf str = take half str
-  where len  = length str
-        half = div len 2 + mod len 2
+firstHalf str = take (div (length str + 1) 2) str
 
 palindrome :: String -> Bool
 palindrome str = str == reverse str
@@ -106,7 +104,7 @@ palindrome str = str == reverse str
 capitalize :: String -> String
 capitalize = unwords . map capitalizeFirst . words
   where
-    capitalizeFirst (x:xs') = [toUpper x] ++ xs'
+    capitalizeFirst (c:cs') = toUpper c : cs'
 
 ------------------------------------------------------------------------------
 -- Ex 6: powers k max should return all the powers of k that are less
@@ -201,7 +199,7 @@ bomb x = Right (x-1)
 -- Hint! This is a great use for list comprehensions
 
 joinToLength :: Int -> [String] -> [String]
-joinToLength n xs = [s ++ b | s <- xs, b <- xs, ((==n) . length) (s ++ b)]
+joinToLength n xs = [z | s <- xs, b <- xs, let z = s ++ b, ((==n) . length) z]
 
 ------------------------------------------------------------------------------
 -- Ex 10: implement the operator +|+ that returns a list with the first
@@ -216,10 +214,7 @@ joinToLength n xs = [s ++ b | s <- xs, b <- xs, ((==n) . length) (s ++ b)]
 --   [] +|+ []            ==> []
 
 (+|+) :: [a] -> [a] -> [a]
-(x:xs') +|+ (y:ys') = [x, y]
-(x:xs') +|+ []      = [x]
-[]      +|+ (y:ys') = [y]
-[]      +|+ []      = []
+xs +|+ ys = take 1 xs ++ take 1 ys
 
 ------------------------------------------------------------------------------
 -- Ex 11: remember the lectureParticipants example from Lecture 2? We
@@ -276,6 +271,7 @@ multiCompose (f:fs') = f . multiCompose fs'
 
 multiApp :: ([a] -> b) -> [c -> a] -> c -> b
 multiApp f gs x = f (map ($ x) gs)
+-- f [g x | g <- gs]
 
 ------------------------------------------------------------------------------
 -- Ex 14: in this exercise you get to implement an interpreter for a
@@ -312,11 +308,10 @@ multiApp f gs x = f (map ($ x) gs)
 interpreter :: [String] -> [String]
 interpreter cs = interpreter' cs 0 0
   where interpreter' [] _ _ = []
-        interpreter' (c:cs') x y
-          | c == "printX" = show x : interpreter' cs' x     y
-          | c == "printY" = show y : interpreter' cs' x     y
-          | c == "up"     =     interpreter' cs' x     (y+1)
-          | c == "down"   =     interpreter' cs' x     (y-1)
-          | c == "right"  =     interpreter' cs' (x+1) y
-          | c == "left"   =     interpreter' cs' (x-1) y
-          | otherwise     =     interpreter' cs' x y
+        interpreter' ("printX": cs') x y = show x : interpreter' cs' x     y
+        interpreter' ("printY": cs') x y = show y : interpreter' cs' x     y
+        interpreter' ("up"    : cs') x y =          interpreter' cs' x     (y+1)
+        interpreter' ("down"  : cs') x y =          interpreter' cs' x     (y-1)
+        interpreter' ("right" : cs') x y =          interpreter' cs' (x+1) y
+        interpreter' ("left"  : cs') x y =          interpreter' cs' (x-1) y
+        interpreter' (_:cs') x y         = "BAD" :  interpreter' cs' x     y
