@@ -167,18 +167,21 @@ while check update value
 -- Right and so on.
 --
 -- Examples (see definitions of step and bomb below):
---   whileRight (step 100) 1   ==> 128
+--   whileRight (step 100) 1   ==> 128 -- closure with private data!
 --   whileRight (step 1000) 3  ==> 1536
 --   whileRight bomb 7         ==> "BOOM"
 --
 -- Hint! Remember the case-of expression from lecture 2.
 
 whileRight :: (a -> Either b a) -> a -> b
-whileRight check x = todo
+whileRight check x =
+  case check x of
+    Left x  ->                  x
+    Right x -> whileRight check x
 
 -- for the whileRight examples:
 -- step k x doubles x if it's less than k
-step :: Int -> Int -> Either Int Int
+step :: Int -> Int -> Either Int Int -- closure with private data!
 step k x = if x<k then Right (2*x) else Left x
 
 -- bomb x implements a countdown: it returns x-1 or "BOOM" if x was 0
@@ -198,7 +201,7 @@ bomb x = Right (x-1)
 -- Hint! This is a great use for list comprehensions
 
 joinToLength :: Int -> [String] -> [String]
-joinToLength = todo
+joinToLength n xs = [s ++ b | s <- xs, b <- xs, ((==n) . length) (s ++ b)]
 
 ------------------------------------------------------------------------------
 -- Ex 10: implement the operator +|+ that returns a list with the first
@@ -212,6 +215,11 @@ joinToLength = todo
 --   [] +|+ [True]        ==> [True]
 --   [] +|+ []            ==> []
 
+(+|+) :: [a] -> [a] -> [a]
+(x:xs') +|+ (y:ys') = [x, y]
+(x:xs') +|+ []      = [x]
+[]      +|+ (y:ys') = [y]
+[]      +|+ []      = []
 
 ------------------------------------------------------------------------------
 -- Ex 11: remember the lectureParticipants example from Lecture 2? We
@@ -228,7 +236,7 @@ joinToLength = todo
 --   sumRights [Left "bad!", Left "missing"]         ==>  0
 
 sumRights :: [Either a Int] -> Int
-sumRights = todo
+sumRights xs = sum (rights xs)
 
 ------------------------------------------------------------------------------
 -- Ex 12: recall the binary function composition operation
@@ -244,7 +252,8 @@ sumRights = todo
 --   multiCompose [(3*), (2^), (+1)] 0 ==> 6
 --   multiCompose [(+1), (2^), (3*)] 0 ==> 2
 
-multiCompose fs = todo
+multiCompose []      = id
+multiCompose (f:fs') = f . multiCompose fs'
 
 ------------------------------------------------------------------------------
 -- Ex 13: let's consider another way to compose multiple functions. Given
@@ -265,7 +274,8 @@ multiCompose fs = todo
 --   multiApp id [head, (!!2), last] "axbxc" ==> ['a','b','c'] i.e. "abc"
 --   multiApp sum [head, (!!2), last] [1,9,2,9,3] ==> 6
 
-multiApp = todo
+multiApp :: ([a] -> b) -> [c -> a] -> c -> b
+multiApp f gs x = f (map ($ x) gs)
 
 ------------------------------------------------------------------------------
 -- Ex 14: in this exercise you get to implement an interpreter for a
@@ -300,4 +310,13 @@ multiApp = todo
 -- function, the surprise won't work. See section 3.8 in the material.
 
 interpreter :: [String] -> [String]
-interpreter commands = todo
+interpreter cs = interpreter' cs 0 0
+  where interpreter' [] _ _ = []
+        interpreter' (c:cs') x y
+          | c == "printX" = show x : interpreter' cs' x     y
+          | c == "printY" = show y : interpreter' cs' x     y
+          | c == "up"     =     interpreter' cs' x     (y+1)
+          | c == "down"   =     interpreter' cs' x     (y-1)
+          | c == "right"  =     interpreter' cs' (x+1) y
+          | c == "left"   =     interpreter' cs' (x-1) y
+          | otherwise     =     interpreter' cs' x y
