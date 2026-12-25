@@ -36,8 +36,7 @@ myMaximum :: [Int] -> Int
 myMaximum [] = 0
 myMaximum (x:xs) = foldr maxHelper x xs
 
-maxHelper x acc = max x acc
-
+maxHelper = max
 ------------------------------------------------------------------------------
 -- Ex 3: compute the sum and length of a list with a fold. Define
 -- slHelper and slStart so that the given definition of sumAndLength
@@ -54,7 +53,7 @@ sumAndLength :: [Double] -> (Double,Int)
 sumAndLength xs = foldr slHelper slStart xs
 
 slStart = (0, 0)
-slHelper x acc = (x + fst acc, 1 + snd acc) 
+slHelper x (sum, len) = (x + sum, 1 + len) 
 
 ------------------------------------------------------------------------------
 -- Ex 4: implement concat with a fold. Define concatHelper and
@@ -69,7 +68,7 @@ myConcat :: [[a]] -> [a]
 myConcat xs = foldr concatHelper concatStart xs
 
 concatStart = []
-concatHelper x acc = x ++ acc
+concatHelper = (++)
 
 ------------------------------------------------------------------------------
 -- Ex 5: get all occurrences of the largest number in a list with a
@@ -82,15 +81,13 @@ concatHelper x acc = x ++ acc
 
 largest :: [Int] -> [Int]
 largest xs = foldr largestHelper [] xs
-
+ 
 largestHelper :: Int -> [Int] -> [Int]
 largestHelper x []  = [x]
-largestHelper x acc = filter (== maximum (x:acc)) (x:acc)
--- disgusting to call maximum everytime.
--- but I don't have access to xs, so I can't calculate it once and reuse it.
--- Of course, this is only because the exercise doesn't seem to want me to
--- edit largest itself at all, where I can just calculate maximum once in
--- 'where' and then make a closure helper around it to fold with.
+largestHelper x (a:as')
+  | x > a = [x] -- missing link: start with x again, if a bigger is found.
+  | x == a = x:a:as' -- almost did it the first time, efficiently, only
+  | otherwise = a:as' -- needed the missing link. Should've tried more.
 
 ------------------------------------------------------------------------------
 -- Ex 6: get the first element of a list with a fold. Define
@@ -123,5 +120,5 @@ myLast xs = foldr lastHelper Nothing xs
 
 lastHelper :: a -> Maybe a -> Maybe a
 lastHelper x Nothing = Just x
-lastHelper x acc = acc
+lastHelper _ (Just x) = Just x
 

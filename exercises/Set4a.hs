@@ -37,7 +37,8 @@ import Data.Array
 -- we call this before the '=>' the context of the type.
 allEqual :: Eq a => [a] -> Bool
 allEqual [] = True
-allEqual (x:xs') = foldr (\a b -> a == x && b) True xs'
+allEqual (x:xs') = all (==x) xs'
+-- allEqual (x:xs') = foldr (\a b -> a == x && b) True xs'
 
 ------------------------------------------------------------------------------
 -- Ex 2: implement the function distinct which returns True if all
@@ -52,7 +53,7 @@ allEqual (x:xs') = foldr (\a b -> a == x && b) True xs'
 --   distinct [1,2] ==> True
 
 distinct :: Eq a => [a] -> Bool
-distinct xs = (==xs) . nub $ xs
+distinct xs = xs == nub xs
 
 ------------------------------------------------------------------------------
 -- Ex 3: implement the function middle that returns the middle value
@@ -65,26 +66,8 @@ distinct xs = (==xs) . nub $ xs
 --   middle 'b' 'a' 'c'  ==> 'b'
 --   middle 1 7 3        ==> 3
 
--- middle :: Ord a => a -> a -> a -> a
--- middle a b c -- disgusting solution.
---   | a >= b && b >= c = b
---   | a >= c && c >= b = c
---   | b >= a && a >= c = a
---   | b >= c && c >= a = c
---   | c >= a && a >= b = a
---   | c >= b && b >= a = b
-
--- middle :: Ord a => a -> a -> a -> a
--- middle a b c = middle' [a, b, c]
---   where -- still disgusting to be honest.
---     middle' xs
---       | minimum xs == a = min b c
---       | minimum xs == b = min a c
---       | minimum xs == c = min a b
-
 middle :: Ord a => a -> a -> a -> a
-middle a b c = sort [a,b,c] !! 1 -- feels like cheating.
--- ... anyways.
+middle a b c = sort [a,b,c] !! 1
 
 ------------------------------------------------------------------------------
 -- Ex 4: return the range of an input list, that is, the difference
@@ -125,13 +108,22 @@ rangeOf xs = maximum xs - minimum xs
 --                         (sortBy (comparing (negate . length)) xs)))
 --     where maximumLength = length (maximumBy (comparing length) xs)
 
-longest :: Ord a => [[a]] -> [a]
-longest xs = minimum (filter (\x -> length x == maximumLength) xs)
-  where
-    maximumLength = length (maximumBy (comparing length) xs)
+-- longest :: Ord a => [[a]] -> [a]
+-- longest xs = minimum (filter (\x -> length x == maximumLength) xs)
+--   where
+--     maximumLength = length (maximumBy (comparing length) xs)
 -- get maximum length possible once, filter list of lists with it.
 --   get the minimum list in the list of lists (gets smallest first element).
 
+-- Much better, provide a specialized max/min function, and fold with it.
+longest :: Ord a => [[a]] -> [a]
+longest (xs:xss) = foldr longer' xs xss
+  where
+    longer' xs ys
+      | length xs > length ys = xs
+      | length xs < length ys = ys
+      | xs > ys = ys
+      | otherwise = xs
 
 ------------------------------------------------------------------------------
 -- Ex 6: Implement the function incrementKey, that takes a list of
@@ -148,7 +140,7 @@ longest xs = minimum (filter (\x -> length x == maximumLength) xs)
 --   incrementKey 'a' [('a',3.4)] ==> [('a',4.4)]
 
 incrementKey :: (Eq k, Num v) => k -> [(k,v)] -> [(k,v)]
-incrementKey k = map (\(x, y) -> if x == k then (x, y+1) else (x,y))
+incrementKey k = map (\(k', v) -> if k' == k then (k', v+1) else (k',v))
 
 ------------------------------------------------------------------------------
 -- Ex 7: compute the average of a list of values of the Fractional
@@ -183,12 +175,11 @@ average xs = sum xs / fromIntegral (length xs)
 --     ==> "Lisa"
 
 winner :: Map.Map String Int -> String -> String -> String
-winner scores player1 player2 = winner' (getRecord player1) (getRecord player2)
+winner scores player1 player2 
+  | score player1 >= score player2 = player1
+  | otherwise = player2
   where
-    winner' (name1, score1) (name2, score2)
-      | score1 >= score2 = name1
-      | otherwise = name2
-    getRecord player = (player, Map.findWithDefault 0 player scores)
+    score player = Map.findWithDefault 0 player scores
 
 ------------------------------------------------------------------------------
 -- Ex 9: compute how many times each value in the list occurs. Return
@@ -218,10 +209,8 @@ winner scores player1 player2 = winner' (getRecord player1) (getRecord player2)
 
 -- Challenge 2:
 freqs :: (Eq a, Ord a) => [a] -> Map.Map a Int
-freqs xs = foldr (Map.alter countElement) Map.empty xs
-  where
-    countElement Nothing = Just 1
-    countElement (Just x) = Just (x + 1)
+freqs xs = foldr (Map.alter (Just . maybe 1 (+1))) Map.empty xs
+-- only difference to my original solution is the 'maybe' function.
 
 ------------------------------------------------------------------------------
 -- Ex 10: recall the withdraw example from the course material. Write a
@@ -248,20 +237,29 @@ freqs xs = foldr (Map.alter countElement) Map.empty xs
 --   transfer "Lisa" "Mike" 20 bank
 --     ==> fromList [("Bob",100),("Mike",50)]
 
+-- transfer :: String -> String -> Int -> Map.Map String Int -> Map.Map String Int
+-- transfer from to amount bank
+--   | Map.notMember from bank  = bank
+--   | Map.notMember to   bank  = bank
+--   | amount < 0               = bank
+--   | not (canTransfer amount) = bank
+--   | otherwise = Map.alter updateTo to (Map.alter updateFrom from bank)
+--   where
+--     updateTo   (Just sum) = Just (sum + amount)
+--     updateFrom (Just sum) = Just (sum - amount)
+--     canTransfer amount  =
+--       case Map.lookup from bank of
+--         Nothing   -> False
+--         Just sum  -> sum - amount >= 0
+
 transfer :: String -> String -> Int -> Map.Map String Int -> Map.Map String Int
-transfer from to amount bank
-  | Map.notMember from bank  = bank
-  | Map.notMember to   bank  = bank
-  | amount < 0               = bank
-  | not (canTransfer amount) = bank
-  | otherwise = Map.alter updateTo to (Map.alter updateFrom from bank)
-  where
-    updateTo   (Just sum) = Just (sum + amount)
-    updateFrom (Just sum) = Just (sum - amount)
-    canTransfer amount  =
-      case Map.lookup from bank of
-        Nothing   -> False
-        Just sum  -> sum - amount >= 0
+transfer from to amount bank =
+  case (Map.lookup from bank, Map.lookup to bank) of
+    (Just fromSum, Just toSum)
+      | amount < 0       -> bank
+      | amount > fromSum -> bank
+      | otherwise -> Map.adjust (+ amount) to (Map.adjust (subtract amount) from bank)
+    _  -> bank
 
 ------------------------------------------------------------------------------
 -- Ex 11: given an Array and two indices, swap the elements in the indices.
@@ -282,4 +280,7 @@ swap i j arr = arr // [(i, arr ! j),(j, arr ! i)]
 -- Hint: check out Data.Array.indices or Data.Array.assocs
 
 maxIndex :: (Ix i, Ord a) => Array i a -> i
-maxIndex arr = fst (maximumBy (comparing snd) (assocs arr))
+maxIndex arr = index
+  where (index, _) = maximumBy (\(_, v1) (_, v2) -> compare v1 v2) (assocs arr)
+
+-- Always rethink, when reaching for fst and snd!
