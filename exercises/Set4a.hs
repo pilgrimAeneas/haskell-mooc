@@ -34,8 +34,10 @@ import Data.Array
 -- PS. check out the error message you get with your implementation if
 -- you remove the Eq a => constraint from the type!
 
+-- we call this before the '=>' the context of the type.
 allEqual :: Eq a => [a] -> Bool
-allEqual xs = todo
+allEqual [] = True
+allEqual (x:xs') = foldr (\a b -> a == x && b) True xs'
 
 ------------------------------------------------------------------------------
 -- Ex 2: implement the function distinct which returns True if all
@@ -50,7 +52,7 @@ allEqual xs = todo
 --   distinct [1,2] ==> True
 
 distinct :: Eq a => [a] -> Bool
-distinct = todo
+distinct xs = (==xs) . nub $ xs
 
 ------------------------------------------------------------------------------
 -- Ex 3: implement the function middle that returns the middle value
@@ -63,7 +65,26 @@ distinct = todo
 --   middle 'b' 'a' 'c'  ==> 'b'
 --   middle 1 7 3        ==> 3
 
-middle = todo
+-- middle :: Ord a => a -> a -> a -> a
+-- middle a b c -- disgusting solution.
+--   | a >= b && b >= c = b
+--   | a >= c && c >= b = c
+--   | b >= a && a >= c = a
+--   | b >= c && c >= a = c
+--   | c >= a && a >= b = a
+--   | c >= b && b >= a = b
+
+-- middle :: Ord a => a -> a -> a -> a
+-- middle a b c = middle' [a, b, c]
+--   where -- still disgusting to be honest.
+--     middle' xs
+--       | minimum xs == a = min b c
+--       | minimum xs == b = min a c
+--       | minimum xs == c = min a b
+
+middle :: Ord a => a -> a -> a -> a
+middle a b c = sort [a,b,c] !! 1 -- feels like cheating.
+-- ... anyways.
 
 ------------------------------------------------------------------------------
 -- Ex 4: return the range of an input list, that is, the difference
@@ -78,8 +99,9 @@ middle = todo
 --   rangeOf [4,2,1,3]          ==> 3
 --   rangeOf [1.5,1.0,1.1,1.2]  ==> 0.5
 
-rangeOf :: [a] -> a
-rangeOf = todo
+rangeOf :: (Ord a, Num a) => [a] -> a
+rangeOf [] = 0 -- I ain't no weakling
+rangeOf xs = maximum xs - minimum xs 
 
 ------------------------------------------------------------------------------
 -- Ex 5: given a (non-empty) list of (non-empty) lists, return the longest
@@ -97,7 +119,19 @@ rangeOf = todo
 --   longest [[1,2,3],[4,5],[6]] ==> [1,2,3]
 --   longest ["bcd","def","ab"] ==> "bcd"
 
-longest = todo
+-- longest :: Ord a => [[a]] -> [a]
+-- longest xs =
+--   head (sort (takeWhile (\x -> length x == maximumLength)
+--                         (sortBy (comparing (negate . length)) xs)))
+--     where maximumLength = length (maximumBy (comparing length) xs)
+
+longest :: Ord a => [[a]] -> [a]
+longest xs = minimum (filter (\x -> length x == maximumLength) xs)
+  where
+    maximumLength = length (maximumBy (comparing length) xs)
+-- get maximum length possible once, filter list of lists with it.
+--   get the minimum list in the list of lists (gets smallest first element).
+
 
 ------------------------------------------------------------------------------
 -- Ex 6: Implement the function incrementKey, that takes a list of
@@ -113,8 +147,8 @@ longest = todo
 --   incrementKey True [(True,1),(False,3),(True,4)] ==> [(True,2),(False,3),(True,5)]
 --   incrementKey 'a' [('a',3.4)] ==> [('a',4.4)]
 
-incrementKey :: k -> [(k,v)] -> [(k,v)]
-incrementKey = todo
+incrementKey :: (Eq k, Num v) => k -> [(k,v)] -> [(k,v)]
+incrementKey k = map (\(x, y) -> if x == k then (x, y+1) else (x,y))
 
 ------------------------------------------------------------------------------
 -- Ex 7: compute the average of a list of values of the Fractional
@@ -129,7 +163,8 @@ incrementKey = todo
 -- length to a Fractional
 
 average :: Fractional a => [a] -> a
-average xs = todo
+average [] = 0 -- not perfect but good enough for now.
+average xs = sum xs / fromIntegral (length xs)
 
 ------------------------------------------------------------------------------
 -- Ex 8: given a map from player name to score and two players, return
@@ -148,7 +183,12 @@ average xs = todo
 --     ==> "Lisa"
 
 winner :: Map.Map String Int -> String -> String -> String
-winner scores player1 player2 = todo
+winner scores player1 player2 = winner' (getRecord player1) (getRecord player2)
+  where
+    winner' (name1, score1) (name2, score2)
+      | score1 >= score2 = name1
+      | otherwise = name2
+    getRecord player = (player, Map.findWithDefault 0 player scores)
 
 ------------------------------------------------------------------------------
 -- Ex 9: compute how many times each value in the list occurs. Return
@@ -162,8 +202,26 @@ winner scores player1 player2 = todo
 --   freqs [False,False,False,True]
 --     ==> Map.fromList [(False,3),(True,1)]
 
+-- Challenge 1:
+-- freqs :: (Eq a, Ord a) => [a] -> Map.Map a Int
+-- freqs [] = Map.empty
+-- freqs (x : xs') = Map.alter countElement x (freqs xs')
+--   where
+--     countElement Nothing = Just 1
+--     countElement (Just x) = Just (x + 1)
+
+-- Map.alter operations in it's _f
+--   _f Nothing -> Nothing; do nothing.
+--   _f Just x  -> Nothing; delete.
+--   _f Nothing -> Just x ; insert.
+--   _f Just x  -> Just x ; update.
+
+-- Challenge 2:
 freqs :: (Eq a, Ord a) => [a] -> Map.Map a Int
-freqs xs = todo
+freqs xs = foldr (Map.alter countElement) Map.empty xs
+  where
+    countElement Nothing = Just 1
+    countElement (Just x) = Just (x + 1)
 
 ------------------------------------------------------------------------------
 -- Ex 10: recall the withdraw example from the course material. Write a
@@ -191,7 +249,19 @@ freqs xs = todo
 --     ==> fromList [("Bob",100),("Mike",50)]
 
 transfer :: String -> String -> Int -> Map.Map String Int -> Map.Map String Int
-transfer from to amount bank = todo
+transfer from to amount bank
+  | Map.notMember from bank  = bank
+  | Map.notMember to   bank  = bank
+  | amount < 0               = bank
+  | not (canTransfer amount) = bank
+  | otherwise = Map.alter updateTo to (Map.alter updateFrom from bank)
+  where
+    updateTo   (Just sum) = Just (sum + amount)
+    updateFrom (Just sum) = Just (sum - amount)
+    canTransfer amount  =
+      case Map.lookup from bank of
+        Nothing   -> False
+        Just sum  -> sum - amount >= 0
 
 ------------------------------------------------------------------------------
 -- Ex 11: given an Array and two indices, swap the elements in the indices.
@@ -201,7 +271,7 @@ transfer from to amount bank = todo
 --         ==> array (1,4) [(1,"one"),(2,"three"),(3,"two"),(4,"four")]
 
 swap :: Ix i => i -> i -> Array i a -> Array i a
-swap i j arr = todo
+swap i j arr = arr // [(i, arr ! j),(j, arr ! i)]
 
 ------------------------------------------------------------------------------
 -- Ex 12: given an Array, find the index of the largest element. You
@@ -212,4 +282,4 @@ swap i j arr = todo
 -- Hint: check out Data.Array.indices or Data.Array.assocs
 
 maxIndex :: (Ix i, Ord a) => Array i a -> i
-maxIndex = todo
+maxIndex arr = fst (maximumBy (comparing snd) (assocs arr))
